@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GroceryMS — Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #0d1117;
+    --bg2:     #161b22;
+    --bg3:     #1c2128;
+    --border:  #30363d;
+    --border2: #21262d;
+    --text:    #e6edf3;
+    --muted:   #7d8590;
+    --accent:  #1D9E75;
+    --accent2: #2dba8c;
+    --purple:  #7c3aed;
+    --amber:   #d97706;
+    --red:     #dc2626;
+    --blue:    #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 220px; min-height: 100vh; background: var(--bg2);
+    border-right: 1px solid var(--border); display: flex;
+    flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+  }
+  .logo { padding: 1.25rem 1rem 1rem; border-bottom: 1px solid var(--border2); }
+  .logo-row { display: flex; align-items: center; gap: 9px; }
+  .logo-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .logo-name { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 3px; margin-left: 20px; }
+  .nav { padding: 0.75rem 0; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px; padding: 10px 16px;
+    font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer;
+    border-left: 3px solid transparent; transition: all 0.15s; user-select: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(29,158,117,0.1); color: var(--text); border-left-color: var(--accent); }
+  .nav-icon { width: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sidebar-footer { padding: 1rem; border-top: 1px solid var(--border2); }
+  .tech-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .tech-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* ── MAIN ── */
+  .main { margin-left: 220px; flex: 1; padding: 1.5rem; min-height: 100vh; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.4px; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* ── METRICS ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .mcard {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 1.1rem 1.25rem; position: relative; overflow: hidden;
+  }
+  .mcard::before { content:''; position:absolute; top:0; right:0; width:60px; height:60px; border-radius:50%; opacity:0.08; transform:translate(15px,-15px); }
+  .mcard.green::before { background: var(--accent); }
+  .mcard.amber::before { background: var(--amber); }
+  .mcard.red::before   { background: var(--red); }
+  .mcard.blue::before  { background: var(--blue); }
+  .mcard-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .mcard-val { font-size: 28px; font-weight: 700; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+  .mcard-badge { font-size: 11px; padding: 2px 9px; border-radius: 20px; margin-top: 6px; display: inline-block; font-weight: 600; }
+  .b-green { background: rgba(29,158,117,0.15); color: #4ade9a; }
+  .b-amber { background: rgba(217,119,6,0.15);  color: #fbbf24; }
+  .b-red   { background: rgba(220,38,38,0.15);  color: #f87171; }
+  .b-blue  { background: rgba(37,99,235,0.15);  color: #60a5fa; }
+
+  /* ── TOOLBAR ── */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .search-wrap { position: relative; flex: 1; max-width: 280px; }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+  .search-input {
+    width: 100%; padding: 8px 12px 8px 34px; background: var(--bg2);
+    border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    background: var(--bg2); transition: all 0.15s; font-weight: 500;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  .pill.active { background: rgba(29,158,117,0.15); color: #4ade9a; border-color: var(--accent); }
+  .view-toggle { display: flex; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .vbtn { padding: 6px 12px; font-size: 12px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; transition: all 0.15s; }
+  .vbtn.active { background: var(--bg3); color: var(--text); }
+  .btn-add {
+    margin-left: auto; padding: 8px 16px; font-size: 13px; font-weight: 600;
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; white-space: nowrap;
+  }
+  .btn-add:hover { background: var(--accent2); }
+
+  /* ── GRID VIEW ── */
+  .grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
+  .item-card {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 14px; overflow: hidden; cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .item-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card-img { width: 100%; height: 110px; background: var(--bg3); display: flex; align-items: center; justify-content: center; }
+  .card-img img { width: 75px; height: 75px; object-fit: contain; }
+  .card-img .fallback { font-size: 38px; line-height: 1; }
+  .card-body { padding: 11px 13px; }
+  .card-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-cat  { font-size: 11px; color: var(--muted); margin-bottom: 7px; }
+  .card-row  { display: flex; align-items: center; justify-content: space-between; }
+  .card-price { font-size: 14px; font-weight: 700; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+  .card-qty   { font-size: 11px; color: var(--muted); }
+  .card-actions { display: flex; gap: 5px; margin-top: 9px; }
+  .act-btn {
+    flex: 1; padding: 5px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  }
+  .act-btn:hover { background: var(--bg3); color: var(--text); }
+  .act-del { color: #f87171; border-color: rgba(220,38,38,0.3); }
+  .act-del:hover { background: rgba(220,38,38,0.1); color: #f87171; }
+
+  /* ── STATUS PILLS ── */
+  .sp { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 600; display: inline-block; margin-top: 5px; }
+  .sp-in  { background: rgba(29,158,117,0.15); color: #4ade9a; }
+  .sp-low { background: rgba(217,119,6,0.15);  color: #fbbf24; }
+  .sp-out { background: rgba(220,38,38,0.15);  color: #f87171; }
+
+  /* ── TABLE VIEW ── */
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  th { padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border2); background: var(--bg3); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border2); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .td-img { width: 36px; height: 36px; background: var(--bg3); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .td-img img { width: 28px; height: 28px; object-fit: contain; }
+
+  /* ── SECTION TITLE ── */
+  .sec-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 1rem; letter-spacing: -0.3px; }
+
+  /* ── FORM / ADD PANEL ── */
+  .form-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 1.5rem; max-width: 520px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .fg label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .fg input, .fg select {
+    width: 100%; padding: 9px 12px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s;
+  }
+  .fg input:focus, .fg select:focus { border-color: var(--accent); }
+  .fg select option { background: var(--bg3); }
+  .full { grid-column: 1 / -1; }
+  .btn-save { padding: 9px 20px; font-size: 13px; font-weight: 700; background: var(--accent); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; }
+  .btn-save:hover { background: var(--accent2); }
+  .btn-cancel { padding: 9px 16px; font-size: 13px; font-weight: 600; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .btn-cancel:hover { color: var(--text); border-color: var(--text); }
+  .save-msg { font-size: 13px; color: #4ade9a; font-weight: 600; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 999; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.75rem; width: 460px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 1.25rem; color: var(--text); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.25rem; }
+
+  /* ── ALERTS ── */
+  .alert-item {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .alert-img { width: 46px; height: 46px; background: var(--bg3); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .alert-img img { width: 34px; height: 34px; object-fit: contain; }
+
+  /* ── BILLING ── */
+  .bill-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 1.5rem; max-width: 480px; }
+  .bill-line { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border2); font-size: 13px; color: var(--text); }
+  .bill-total-row { display: flex; justify-content: space-between; margin-top: 12px; font-size: 16px; font-weight: 700; color: var(--text); }
+  .divider { height: 1px; background: var(--border2); margin: 1rem 0; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--bg2);
+    border: 1px solid var(--accent); border-radius: 10px; padding: 12px 18px;
+    font-size: 13px; color: #4ade9a; font-weight: 600; z-index: 9999;
+    transform: translateY(80px); opacity: 0; transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 14px; }
+  .empty-icon { font-size: 40px; margin-bottom: 0.75rem; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-row"><span class="logo-dot"></span><span class="logo-name">GroceryMS</span></div>
+    <div class="logo-sub">Management System</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="setTab('inventory',this)">
+      <div class="nav-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <rect x="2" y="7" width="16" height="11" rx="2" fill="#CD853F"/>
+          <rect x="2" y="7" width="16" height="4" rx="1" fill="#D2691E"/>
+          <path d="M7 7V5.5C7 4.1 8.3 3 10 3C11.7 3 13 4.1 13 5.5V7" stroke="#A0522D" stroke-width="1.5" fill="none"/>
+          <rect x="8.5" y="6" width="3" height="2" rx="0.5" fill="#8B4513" opacity="0.6"/>
+        </svg>
+      </div>
+      Inventory
+    </div>
+    <div class="nav-item" onclick="setTab('add',this)">
+      <div class="nav-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="8" fill="#7c3aed" opacity="0.25"/>
+          <line x1="10" y1="5" x2="10" y2="15" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+          <line x1="5" y1="10" x2="15" y2="10" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      Add Item
+    </div>
+    <div class="nav-item" onclick="setTab('alerts',this)">
+      <div class="nav-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <path d="M10 2L18.66 17H1.34L10 2Z" fill="#facc15" opacity="0.2"/>
+          <path d="M10 2L18.66 17H1.34L10 2Z" stroke="#facc15" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+          <rect x="9.25" y="8" width="1.5" height="4.5" rx="0.75" fill="#facc15"/>
+          <circle cx="10" cy="14.5" r="0.85" fill="#facc15"/>
+        </svg>
+      </div>
+      Alerts
+      <span id="alert-badge" style="margin-left:auto;background:rgba(220,38,38,0.2);color:#f87171;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;display:none"></span>
+    </div>
+    <div class="nav-item" onclick="setTab('billing',this)">
+      <div class="nav-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <rect x="4" y="2" width="12" height="16" rx="2" fill="#94a3b8" opacity="0.15"/>
+          <rect x="4" y="2" width="12" height="16" rx="2" stroke="#94a3b8" stroke-width="1.2" fill="none"/>
+          <line x1="7" y1="7"  x2="13" y2="7"  stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="7" y1="10" x2="13" y2="10" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="7" y1="13" x2="10" y2="13" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      Billing
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="tech-badge"><span class="tech-dot" style="background:#f89820"></span> Java Spring Boot</div>
+    <div class="tech-badge" style="margin-top:5px"><span class="tech-dot" style="background:#00758f"></span> MySQL 8.0</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:8px;font-family:'JetBrains Mono',monospace">v1.0.0 — College Project</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- INVENTORY TAB -->
+  <div id="tab-inventory">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Inventory</div>
+        <div class="page-sub">Manage your grocery stock in real time</div>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="mcard blue"><div class="mcard-label">Total Items</div><div class="mcard-val" id="m-total">0</div><span class="mcard-badge b-blue">All categories</span></div>
+      <div class="mcard green"><div class="mcard-label">In Stock</div><div class="mcard-val" id="m-in">0</div><span class="mcard-badge b-green">Sufficient</span></div>
+      <div class="mcard amber"><div class="mcard-label">Low Stock</div><div class="mcard-val" id="m-low">0</div><span class="mcard-badge b-amber">Reorder soon</span></div>
+      <div class="mcard red"><div class="mcard-label">Out of Stock</div><div class="mcard-val" id="m-out">0</div><span class="mcard-badge b-red">Action needed</span></div>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="search" placeholder="Search items or category..." oninput="render()"/>
+      </div>
+      <div class="pills" id="cat-pills">
+        <span class="pill active" onclick="setCat('all',this)">All</span>
+        <span class="pill" onclick="setCat('Dairy',this)">Dairy</span>
+        <span class="pill" onclick="setCat('Produce',this)">Produce</span>
+        <span class="pill" onclick="setCat('Grains',this)">Grains</span>
+        <span class="pill" onclick="setCat('Beverages',this)">Beverages</span>
+        <span class="pill" onclick="setCat('Snacks',this)">Snacks</span>
+        <span class="pill" onclick="setCat('Other',this)">Other</span>
+      </div>
+      <div class="view-toggle">
+        <button class="vbtn active" id="vg" onclick="setView('grid')">⊞ Grid</button>
+        <button class="vbtn" id="vl" onclick="setView('list')">≡ List</button>
+      </div>
+      <button class="btn-add" onclick="openModal()">＋ Add Item</button>
+    </div>
+    <div id="grid-container" class="grid-view"></div>
+    <div id="list-container" style="display:none">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="width:50px"></th>
+            <th style="width:160px">Item Name</th>
+            <th style="width:100px">Category</th>
+            <th style="width:90px">Quantity</th>
+            <th style="width:80px">Price</th>
+            <th style="width:95px">Expiry</th>
+            <th style="width:105px">Status</th>
+            <th style="width:120px">Actions</th>
+          </tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ITEM TAB -->
+  <div id="tab-add" style="display:none">
+    <div class="topbar"><div><div class="page-title">Add New Item</div><div class="page-sub">Fill in the details to add a grocery item</div></div></div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="fg"><label>Item Name</label><input id="qa-name" placeholder="e.g. Amul Milk"/></div>
+        <div class="fg"><label>Category</label>
+          <select id="qa-cat"><option>Dairy</option><option>Produce</option><option>Grains</option><option>Beverages</option><option>Snacks</option><option>Other</option></select>
+        </div>
+        <div class="fg"><label>Quantity</label><input id="qa-qty" type="number" placeholder="50" min="0"/></div>
+        <div class="fg"><label>Unit</label>
+          <select id="qa-unit"><option>kg</option><option>g</option><option>L</option><option>mL</option><option>pieces</option><option>packets</option></select>
+        </div>
+        <div class="fg"><label>Price per Unit (₹)</label><input id="qa-price" type="number" placeholder="55" min="0"/></div>
+        <div class="fg"><label>Min Stock Level</label><input id="qa-min" type="number" placeholder="10" min="0"/></div>
+        <div class="fg"><label>Expiry Date</label><input id="qa-expiry" type="date"/></div>
+        <div class="fg"><label>Supplier</label><input id="qa-supplier" placeholder="e.g. Amul"/></div>
+        <div class="fg full"><label>Image URL (optional)</label><input id="qa-img" placeholder="https://... (leave blank for auto icon)"/></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:4px">
+        <button class="btn-save" onclick="quickAdd()">Save Item</button>
+        <span class="save-msg" id="qa-msg"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS TAB -->
+  <div id="tab-alerts" style="display:none">
+    <div class="topbar"><div><div class="page-title">Stock Alerts</div><div class="page-sub">Items that need your attention</div></div></div>
+    <div id="alerts-list"></div>
+  </div>
+
+  <!-- BILLING TAB -->
+  <div id="tab-billing" style="display:none">
+    <div class="topbar"><div><div class="page-title">Billing</div><div class="page-sub">Create bills and auto-update stock</div></div></div>
+    <div class="bill-card">
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="fg"><label>Select Item</label>
+          <select id="bill-item" style="width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none"></select>
+        </div>
+        <div class="fg"><label>Quantity</label><input id="bill-qty" type="number" value="1" min="1" style="width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none"/></div>
+      </div>
+      <button class="btn-save" onclick="addToBill()">Add to Bill</button>
+      <div class="divider"></div>
+      <div id="bill-lines"></div>
+      <div id="bill-total-row"></div>
+      <div style="margin-top:14px" id="bill-checkout-wrap" style="display:none">
+        <button class="btn-save" onclick="checkout()">Checkout &amp; Update Stock</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div class="form-grid">
+      <div class="fg"><label>Item Name</label><input id="m-name"/></div>
+      <div class="fg"><label>Category</label>
+        <select id="m-cat"><option>Dairy</option><option>Produce</option><option>Grains</option><option>Beverages</option><option>Snacks</option><option>Other</option></select>
+      </div>
+      <div class="fg"><label>Quantity</label><input id="m-qty" type="number" min="0"/></div>
+      <div class="fg"><label>Unit</label>
+        <select id="m-unit"><option>kg</option><option>g</option><option>L</option><option>mL</option><option>pieces</option><option>packets</option></select>
+      </div>
+      <div class="fg"><label>Price (₹)</label><input id="m-price" type="number" min="0"/></div>
+      <div class="fg"><label>Min Stock</label><input id="m-min" type="number" min="0"/></div>
+      <div class="fg"><label>Expiry Date</label><input id="m-expiry" type="date"/></div>
+      <div class="fg"><label>Supplier</label><input id="m-supplier"/></div>
+      <div class="fg full"><label>Image URL (optional)</label><input id="m-img"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveModal()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────
+const IMGS = {
+  'Amul Milk':     'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f95b.svg',
+  'Basmati Rice':  'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f35a.svg',
+  'Tomatoes':      'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f345.svg',
+  'Paneer':        'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f9c0.svg',
+  'Tata Tea':      'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f375.svg',
+  'Wheat Flour':   'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f33e.svg',
+  'Lays Chips':    'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f36e.svg',
+  'Onions':        'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f9c5.svg',
+  'Curd':          'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f963.svg',
+  'Maggi Noodles': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f35c.svg',
+  'Mineral Water': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f4a7.svg',
+  'Mustard Oil':   'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1fad2.svg',
+};
+const CAT_EMOJI = {Dairy:'🥛',Produce:'🥦',Grains:'🌾',Beverages:'🧃',Snacks:'🍪',Other:'📦'};
+
+let items = [
+  {id:1, name:'Amul Milk',     cat:'Dairy',     qty:50, unit:'L',       price:58,  min:10, expiry:'2026-03-25', supplier:'Amul'},
+  {id:2, name:'Basmati Rice',  cat:'Grains',    qty:8,  unit:'kg',      price:120, min:15, expiry:'2026-12-01', supplier:'India Gate'},
+  {id:3, name:'Tomatoes',      cat:'Produce',   qty:3,  unit:'kg',      price:40,  min:5,  expiry:'2026-03-22', supplier:'Local Market'},
+  {id:4, name:'Paneer',        cat:'Dairy',     qty:0,  unit:'kg',      price:320, min:5,  expiry:'2026-03-21', supplier:'Amul'},
+  {id:5, name:'Tata Tea',      cat:'Beverages', qty:12, unit:'packets', price:180, min:5,  expiry:'2027-06-01', supplier:'Tata'},
+  {id:6, name:'Wheat Flour',   cat:'Grains',    qty:25, unit:'kg',      price:55,  min:10, expiry:'2026-09-15', supplier:'Ashirwad'},
+  {id:7, name:'Lays Chips',    cat:'Snacks',    qty:4,  unit:'packets', price:20,  min:10, expiry:'2026-05-30', supplier:'PepsiCo'},
+  {id:8, name:'Onions',        cat:'Produce',   qty:15, unit:'kg',      price:30,  min:5,  expiry:'2026-04-10', supplier:'Local Market'},
+  {id:9, name:'Curd',          cat:'Dairy',     qty:20, unit:'L',       price:45,  min:8,  expiry:'2026-03-23', supplier:'Mother Dairy'},
+  {id:10,name:'Maggi Noodles', cat:'Snacks',    qty:30, unit:'packets', price:14,  min:20, expiry:'2027-01-01', supplier:'Nestle'},
+  {id:11,name:'Mineral Water', cat:'Beverages', qty:6,  unit:'L',       price:20,  min:12, expiry:'2027-12-01', supplier:'Bisleri'},
+  {id:12,name:'Mustard Oil',   cat:'Other',     qty:8,  unit:'L',       price:175, min:3,  expiry:'2026-11-01', supplier:'Patanjali'},
+];
+
+let nid = 13, curCat = 'all', curView = 'grid', editId = null, billLines = [];
+
+// ── HELPERS ─────────────────────────────────────────────
+function status(i) { return i.qty === 0 ? 'out' : i.qty < i.min ? 'low' : 'in'; }
+function statusLabel(s) { return {in:'In Stock', low:'Low Stock', out:'Out of Stock'}[s]; }
+function statusClass(s) { return {in:'sp-in', low:'sp-low', out:'sp-out'}[s]; }
+
+function imgHtml(item, size=72) {
+  const url = item.imgUrl || IMGS[item.name];
+  const s = size + 'px';
+  if (url) return `<img src="${url}" style="width:${s};height:${s};object-fit:contain" onerror="this.style.display='none'"/>`;
+  return `<span class="fallback" style="font-size:${Math.round(size*0.5)}px">${CAT_EMOJI[item.cat]||'📦'}</span>`;
+}
+
+function filtered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  return items.filter(i =>
+    (curCat === 'all' || i.cat === curCat) &&
+    (i.name.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q))
+  );
+}
+
+// ── RENDER ───────────────────────────────────────────────
+function render() {
+  const list = filtered();
+  if (curView === 'grid') {
+    document.getElementById('grid-container').innerHTML = list.length ? list.map(i => {
+      const s = status(i);
+      return `<div class="item-card">
+        <div class="card-img">${imgHtml(i,72)}</div>
+        <div class="card-body">
+          <div class="card-name" title="${i.name}">${i.name}</div>
+          <div class="card-cat">${i.cat} · ${i.supplier||''}</div>
+          <div class="card-row">
+            <span class="card-price">₹${i.price}</span>
+            <span class="card-qty">${i.qty} ${i.unit}</span>
+          </div>
+          <span class="sp ${statusClass(s)}">${statusLabel(s)}</span>
+          <div class="card-actions">
+            <button class="act-btn" onclick="editItem(${i.id})">✎ Edit</button>
+            <button class="act-btn act-del" onclick="delItem(${i.id})">✕ Del</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty"><div class="empty-icon">🔍</div>No items found.</div>`;
+  } else {
+    document.getElementById('list-body').innerHTML = list.length ? list.map(i => {
+      const s = status(i);
+      return `<tr>
+        <td><div class="td-img">${imgHtml(i,28)}</div></td>
+        <td style="font-weight:600">${i.name}</td>
+        <td>${i.cat}</td>
+        <td style="font-family:'JetBrains Mono',monospace">${i.qty} ${i.unit}</td>
+        <td style="font-family:'JetBrains Mono',monospace">₹${i.price}</td>
+        <td>${i.expiry||'—'}</td>
+        <td><span class="sp ${statusClass(s)}">${statusLabel(s)}</span></td>
+        <td>
+          <button class="act-btn" onclick="editItem(${i.id})" style="margin-right:4px;padding:4px 8px">Edit</button>
+          <button class="act-btn act-del" onclick="delItem(${i.id})" style="padding:4px 8px">Delete</button>
+        </td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted)">No items found.</td></tr>`;
+  }
+  updateMetrics();
+  renderAlerts();
+  populateBillSelect();
+}
+
+function updateMetrics() {
+  document.getElementById('m-total').textContent = items.length;
+  document.getElementById('m-in').textContent   = items.filter(i=>status(i)==='in').length;
+  document.getElementById('m-low').textContent  = items.filter(i=>status(i)==='low').length;
+  document.getElementById('m-out').textContent  = items.filter(i=>status(i)==='out').length;
+  const alertCount = items.filter(i=>status(i)!=='in').length;
+  const badge = document.getElementById('alert-badge');
+  badge.style.display = alertCount ? 'inline' : 'none';
+  badge.textContent = alertCount;
+}
+
+function renderAlerts() {
+  const bad = items.filter(i => status(i) !== 'in');
+  document.getElementById('alerts-list').innerHTML = bad.length
+    ? bad.map(i => `
+      <div class="alert-item">
+        <div class="alert-img">${imgHtml(i,34)}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px;color:var(--text)">${i.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${i.cat} &nbsp;·&nbsp; ${i.qty} ${i.unit} remaining &nbsp;·&nbsp; min: ${i.min} &nbsp;·&nbsp; supplier: ${i.supplier||'—'}</div>
+        </div>
+        <span class="sp ${statusClass(status(i))}">${statusLabel(status(i))}</span>
+      </div>`).join('')
+    : `<div class="empty"><div class="empty-icon">✅</div>All items are well stocked!</div>`;
+}
+
+function populateBillSelect() {
+  const sel = document.getElementById('bill-item');
+  if (!sel) return;
+  sel.innerHTML = items.filter(i=>i.qty>0).map(i=>`<option value="${i.id}">${i.name} (${i.qty} ${i.unit}) — ₹${i.price}</option>`).join('');
+}
+
+// ── ACTIONS ──────────────────────────────────────────────
+function setCat(c, el) {
+  curCat = c;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function setView(v) {
+  curView = v;
+  document.getElementById('grid-container').style.display = v==='grid' ? 'grid' : 'none';
+  document.getElementById('list-container').style.display = v==='list' ? 'block' : 'none';
+  document.getElementById('vg').className = 'vbtn' + (v==='grid' ? ' active' : '');
+  document.getElementById('vl').className = 'vbtn' + (v==='list' ? ' active' : '');
+  render();
+}
+
+function setTab(t, el) {
+  ['inventory','add','alerts','billing'].forEach(x => document.getElementById('tab-'+x).style.display = 'none');
+  document.getElementById('tab-'+t).style.display = 'block';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── MODAL ────────────────────────────────────────────────
+function openModal() {
+  editId = null;
+  document.getElementById('modal-title').textContent = 'Add New Item';
+  ['m-name','m-qty','m-price','m-min','m-expiry','m-supplier','m-img'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function editItem(id) {
+  const i = items.find(x=>x.id===id); if(!i) return;
+  editId = id;
+  document.getElementById('modal-title').textContent = 'Edit Item';
+  document.getElementById('m-name').value     = i.name;
+  document.getElementById('m-cat').value      = i.cat;
+  document.getElementById('m-qty').value      = i.qty;
+  document.getElementById('m-unit').value     = i.unit;
+  document.getElementById('m-price').value    = i.price;
+  document.getElementById('m-min').value      = i.min;
+  document.getElementById('m-expiry').value   = i.expiry||'';
+  document.getElementById('m-supplier').value = i.supplier||'';
+  document.getElementById('m-img').value      = i.imgUrl||'';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function saveModal() {
+  const n = {
+    name:     document.getElementById('m-name').value.trim(),
+    cat:      document.getElementById('m-cat').value,
+    qty:      parseFloat(document.getElementById('m-qty').value)||0,
+    unit:     document.getElementById('m-unit').value,
+    price:    parseFloat(document.getElementById('m-price').value)||0,
+    min:      parseFloat(document.getElementById('m-min').value)||5,
+    expiry:   document.getElementById('m-expiry').value,
+    supplier: document.getElementById('m-supplier').value.trim(),
+    imgUrl:   document.getElementById('m-img').value.trim(),
+  };
+  if (!n.name) return;
+  if (editId) {
+    const idx = items.findIndex(x=>x.id===editId);
+    items[idx] = {...items[idx], ...n};
+    showToast('Item updated successfully!');
+  } else {
+    items.push({id: nid++, ...n});
+    showToast('Item added successfully!');
+  }
+  closeModal(); render();
+}
+
+function delItem(id) {
+  if (!confirm('Delete this item?')) return;
+  items = items.filter(x=>x.id!==id);
+  showToast('Item deleted.');
+  render();
+}
+
+function quickAdd() {
+  const n = {
+    id:       nid++,
+    name:     document.getElementById('qa-name').value.trim(),
+    cat:      document.getElementById('qa-cat').value,
+    qty:      parseFloat(document.getElementById('qa-qty').value)||0,
+    unit:     document.getElementById('qa-unit').value,
+    price:    parseFloat(document.getElementById('qa-price').value)||0,
+    min:      parseFloat(document.getElementById('qa-min').value)||5,
+    expiry:   document.getElementById('qa-expiry').value,
+    supplier: document.getElementById('qa-supplier').value.trim(),
+    imgUrl:   document.getElementById('qa-img').value.trim(),
+  };
+  if (!n.name) { alert('Please enter an item name.'); return; }
+  items.push(n);
+  ['qa-name','qa-qty','qa-price','qa-min','qa-expiry','qa-supplier','qa-img'].forEach(id=>document.getElementById(id).value='');
+  const msg = document.getElementById('qa-msg');
+  msg.textContent = '✓ Item saved!';
+  setTimeout(()=>msg.textContent='', 2500);
+  showToast('Item added: ' + n.name);
+  render();
+}
+
+// ── BILLING ──────────────────────────────────────────────
+function addToBill() {
+  const id  = parseInt(document.getElementById('bill-item').value);
+  const qty = parseFloat(document.getElementById('bill-qty').value)||1;
+  const item = items.find(i=>i.id===id); if(!item) return;
+  if (qty > item.qty) { alert('Not enough stock! Available: ' + item.qty + ' ' + item.unit); return; }
+  const ex = billLines.find(b=>b.id===id);
+  if (ex) ex.qty += qty; else billLines.push({id, name:item.name, price:item.price, qty, unit:item.unit});
+  renderBill();
+}
+
+function renderBill() {
+  const lines = document.getElementById('bill-lines');
+  const totalRow = document.getElementById('bill-total-row');
+  const wrap = document.getElementById('bill-checkout-wrap');
+  if (!billLines.length) { lines.innerHTML=''; totalRow.innerHTML=''; wrap.style.display='none'; return; }
+  lines.innerHTML = billLines.map((b,i)=>`
+    <div class="bill-line">
+      <span>${b.name} &nbsp;<span style="color:var(--muted);font-size:12px">×${b.qty} ${b.unit}</span></span>
+      <span style="font-family:'JetBrains Mono',monospace">₹${(b.price*b.qty).toFixed(2)}</span>
+    </div>`).join('');
+  const total = billLines.reduce((s,b)=>s+b.price*b.qty, 0);
+  totalRow.innerHTML = `<div class="bill-total-row"><span>Total</span><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">₹${total.toFixed(2)}</span></div>`;
+  wrap.style.display = 'block';
+}
+
+function checkout() {
+  billLines.forEach(b => {
+    const item = items.find(i=>i.id===b.id);
+    if (item) item.qty = Math.max(0, item.qty - b.qty);
+  });
+  billLines = [];
+  renderBill();
+  render();
+  showToast('Checkout complete! Stock updated.');
+}
+
+// ── TOAST ────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// Close modal on backdrop click
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── INIT ─────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
