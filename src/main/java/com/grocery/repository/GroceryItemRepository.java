@@ -26,7 +26,7 @@ public interface GroceryItemRepository extends JpaRepository<GroceryItem, Intege
     List<GroceryItem> findOutOfStockItems();
 
     // Items expiring within N days
-    @Query("SELECT g FROM GroceryItem g WHERE g.expiryDate <= CURRENT_DATE + :days AND g.expiryDate >= CURRENT_DATE")
+    @Query(value = "SELECT * FROM grocery_items g WHERE g.expiry_date <= DATE_ADD(CURDATE(), INTERVAL :days DAY) AND g.expiry_date >= CURDATE()", nativeQuery = true)
     List<GroceryItem> findExpiringSoon(@Param("days") int days);
 
     // Full text search across name and category
